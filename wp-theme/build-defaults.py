@@ -38,6 +38,13 @@ def plain(t):
     return norm_ws(re.sub(r"<[^>]+>", "", t))
 
 
+def rich(t):
+    """Paragraphe : garde <strong> et <em>, sans attributs en ligne."""
+    t = re.sub(r"<(strong|em)\b[^>]*>", r"<\1>", t)
+    t = re.sub(r"<(?!/?(?:strong|em)\b)[^>]+>", "", t)
+    return norm_ws(t)
+
+
 def inline(t):
     """Garde <br> et <em>, en normalisant leurs attributs."""
     # Deux variantes dans la source : <em class="italic" style="color:var(--accent)">
@@ -58,6 +65,17 @@ def grab(page, pattern, how=plain, group=1, flags=re.S, key=""):
         manquants.append(key or pattern[:48])
         return ""
     return how(m.group(group))
+
+
+def cadres(txt):
+    """Grille de cadres <image-slot> : texte du cadre et légende."""
+    return [
+        {"image": "", "cadre": html.unescape(c), "legende": plain(l)}
+        for c, l in re.findall(
+            r'<image-slot[^>]*placeholder="([^"]*)"[^>]*></image-slot>\s*'
+            r'<div class="absolute left-5 bottom-4 z-10 label"[^>]*>([^<]+)</div>',
+            txt, re.S)
+    ]
 
 
 D = {}
@@ -253,9 +271,138 @@ for slug in ("agriculture", "scan3d", "audiovisuel"):
     D[f"{slug}_intro_eyebrow"] = plain(m.group(1)) if m else ""
     m = re.search(r"<h2[^>]*>(.*?)</h2>", ittxt, re.S)
     D[f"{slug}_intro_titre"] = inline(m.group(1)) if m else ""
-    ps = re.findall(r"<p(?:\s[^>]*)?>(.*?)</p>", ittxt, re.S)
-    D[f"{slug}_intro_p1"] = plain(ps[0]) if len(ps) > 0 else ""
-    D[f"{slug}_intro_p2"] = plain(ps[1]) if len(ps) > 1 else ""
+    ps = re.findall(r'<p class="mt-[58] text-\[15px\][^"]*"[^>]*>(.*?)</p>', ittxt, re.S)
+    for n in (1, 2, 3):
+        D[f"{slug}_intro_p{n}"] = rich(ps[n - 1]) if len(ps) >= n else ""
+
+    # Fil d'Ariane : « Accueil / Agriculture » → on ne garde que le dernier cran.
+    m = re.search(r'<div class="crumb[^"]*">(.*?)</div>', hero, re.S)
+    D[f"{slug}_hero_fil"] = plain(m.group(1)).split("/")[-1].strip() if m else ""
+
+    # Colonne de droite de l'introduction : photos pour la 3D, points
+    # saillants ailleurs (la taille de caractère diffère d'une page à l'autre).
+    if slug == "scan3d":
+        D["scan3d_intro_images"] = cadres(ittxt)
+    else:
+        D[f"{slug}_intro_specs"] = [
+            {"titre": plain(t), "texte": plain(x)}
+            for t, x in re.findall(
+                r'<div class="serif text-\[(?:52|46)px\][^"]*">(.*?)</div>\s*'
+                r'<p(?:\s[^>]*)?>(.*?)</p>', ittxt, re.S)
+        ]
+
+    # ── Prestations ───────────────────────────────────────────────────────
+    pr = re.search(r"PRESTATIONS ═+ -->(.*?)<!--", s, re.S)
+    prtxt = pr.group(1) if pr else ""
+    m = re.search(r'<div class="label mb-6">([^<]+)</div>', prtxt)
+    D[f"{slug}_presta_eyebrow"] = plain(m.group(1)) if m else ""
+    m = re.search(r"<h2[^>]*>(.*?)</h2>", prtxt, re.S)
+    D[f"{slug}_presta_titre"] = inline(m.group(1)) if m else ""
+    D[f"{slug}_presta_liste"] = []
+    for art in re.findall(r"<article\b.*?</article>", prtxt, re.S):
+        titre = re.search(r"<h3[^>]*>(.*?)</h3>", art, re.S)
+        texte = re.search(r"<p(?:\s[^>]*)?>(.*?)</p>", art, re.S)
+        D[f"{slug}_presta_liste"].append({
+            "titre": plain(titre.group(1)) if titre else "",
+            "texte": plain(texte.group(1)) if texte else "",
+            "chips": ", ".join(re.findall(r'<span class="chip">([^<]+)</span>', art)),
+        })
+    D[f"{slug}_presta_liste"] = [
+        {k: html.unescape(v) for k, v in row.items()} for row in D[f"{slug}_presta_liste"]
+    ]
+
+    # ── Livrables ─────────────────────────────────────────────────────────
+    lv = re.search(r"LIVRABLES[^-]*═+ -->(.*?)<!--", s, re.S)
+    lvtxt = lv.group(1) if lv else ""
+    m = re.search(r'<div class="label mb-7">([^<]+)</div>', lvtxt)
+    D[f"{slug}_livr_eyebrow"] = plain(m.group(1)) if m else ""
+    m = re.search(r"<h2[^>]*>(.*?)</h2>", lvtxt, re.S)
+    D[f"{slug}_livr_titre"] = inline(m.group(1)) if m else ""
+    if slug == "agriculture":
+        D["agriculture_livr_liste"] = [
+            {"texte": plain(t)}
+            for t in re.findall(
+                r'<div class="flex gap-4"><span[^>]*>→</span>(.*?)</div>', lvtxt, re.S)
+        ]
+        D["agriculture_livr_images"] = cadres(lvtxt)
+    else:
+        m = re.search(r"<p(?:\s[^>]*)?>(.*?)</p>", lvtxt, re.S)
+        D[f"{slug}_livr_texte"] = plain(m.group(1)) if m else ""
+        D[f"{slug}_livr_formats"] = [
+            {"titre": plain(t), "texte": plain(x)}
+            for t, x in re.findall(
+                r'<div class="spec"><div class="serif text-\[24px\]">(.*?)</div>'
+                r'<p(?:\s[^>]*)?>(.*?)</p></div>', lvtxt, re.S)
+        ]
+
+    # ── FAQ ───────────────────────────────────────────────────────────────
+    fq = re.search(r"FAQ ═+ -->(.*?)<!--", s, re.S)
+    fqtxt = fq.group(1) if fq else ""
+    m = re.search(r'<div class="label mb-7">([^<]+)</div>', fqtxt)
+    D[f"{slug}_faq_eyebrow"] = plain(m.group(1)) if m else ""
+    m = re.search(r"<h2[^>]*>(.*?)</h2>", fqtxt, re.S)
+    D[f"{slug}_faq_titre"] = inline(m.group(1)) if m else ""
+    m = re.search(r"<p(?:\s[^>]*)?>(.*?)</p>", fqtxt, re.S)
+    D[f"{slug}_faq_texte"] = plain(m.group(1)) if m else ""
+    D[f"{slug}_faq_liste"] = [
+        {"question": plain(q), "reponse": plain(a)}
+        for q, a in re.findall(
+            r'<summary><span[^>]*>(.*?)</span></summary>\s*<div class="a">(.*?)</div>',
+            fqtxt, re.S)
+    ]
+
+    # ── Déroulé (agriculture et audiovisuel) ──────────────────────────────
+    de = re.search(r"DÉROULÉ ═+ -->(.*?)<!--", s, re.S)
+    if de:
+        detxt = de.group(1)
+        m = re.search(r'<div class="label mb-6">([^<]+)</div>', detxt)
+        D[f"{slug}_der_eyebrow"] = plain(m.group(1)) if m else ""
+        m = re.search(r"<h2[^>]*>(.*?)</h2>", detxt, re.S)
+        D[f"{slug}_der_titre"] = inline(m.group(1)) if m else ""
+        D[f"{slug}_der_etapes"] = [
+            {"titre": plain(t), "texte": plain(x)}
+            for t, x in re.findall(
+                r'<h3 class="serif text-\[2[35]px\][^"]*"[^>]*>(.*?)</h3>\s*'
+                r'<p(?:\s[^>]*)?>(.*?)</p>', detxt, re.S)
+        ]
+
+    # ── Choix du menu « Prestation » du formulaire ────────────────────────
+    cta_pre = re.search(r"CTA / DEVIS ═+ -->(.*?)<!--", s, re.S)
+    ctatxt_pre = cta_pre.group(1) if cta_pre else ""
+    opts = re.findall(r"<option>([^<]+)</option>", ctatxt_pre)
+    D[f"{slug}_cta_presta"] = [{"libelle": html.unescape(o)} for o in opts]
+    m = re.search(
+        r'<span class="label"[^>]*>([^<]+)</span><textarea[^>]*placeholder="([^"]*)"',
+        ctatxt_pre)
+    D[f"{slug}_cta_champ"] = html.unescape(m.group(1)) if m else ""
+    D[f"{slug}_cta_exemple"] = html.unescape(m.group(2)) if m else ""
+
+    m = re.search(r'<span class="label"[^>]*>([^<]+)</span>\s*<select', ctatxt_pre, re.S)
+    D[f"{slug}_cta_select"] = html.unescape(m.group(1)) if m else "Prestation"
+
+    # Champs courts, hors « Nom » : intitulé, exemple, et type d'après l'exemple.
+    champs = re.findall(
+        r'<span class="label"[^>]*>([^<]+)</span><input[^>]*placeholder="([^"]*)"',
+        ctatxt_pre)
+    D[f"{slug}_cta_champs"] = []
+    for libelle, exemple in champs:
+        libelle = html.unescape(libelle)
+        if libelle == "Nom":
+            continue
+        D[f"{slug}_cta_champs"].append({
+            "libelle": libelle,
+            "exemple": html.unescape(exemple),
+            "type": "tel" if "069" in exemple else "text",
+        })
+
+    # Le formulaire 3D ne demandait ni téléphone ni e-mail : une demande
+    # envoyée depuis cette page était donc sans réponse possible.
+    if not any(c["type"] == "tel" for c in D[f"{slug}_cta_champs"]):
+        D[f"{slug}_cta_champs"].append({
+            "libelle": "E-mail",
+            "exemple": "vous@exemple.re",
+            "type": "email",
+        })
 
     cta = re.search(r"CTA / DEVIS ═+ -->(.*?)<!--", s, re.S)
     ctatxt = cta.group(1) if cta else ""
@@ -264,16 +411,75 @@ for slug in ("agriculture", "scan3d", "audiovisuel"):
     ps = re.findall(r"<p(?:\s[^>]*)?>(.*?)</p>", ctatxt, re.S)
     D[f"{slug}_cta_texte"] = plain(ps[0]) if ps else ""
 
+# ── Sections propres à une page ──────────────────────────────────────────────
+ch3d = re.search(r"CHIFFRES CLÉS ═+ -->(.*?)<!--", src["scan3d"], re.S)
+D["scan3d_chiffres"] = [
+    {"valeur": norm_ws(re.sub(r'<span[^>]*color:var\(--accent\)[^>]*>', '<span class="jaune">', v)),
+     "label": plain(l)}
+    for v, l in re.findall(
+        r'<div class="serif text-\[56px\][^"]*">(.*?)</div>\s*'
+        r'<div class="rule my-5"></div>\s*<div class="label">([^<]+)</div>',
+        ch3d.group(1) if ch3d else "", re.S)
+]
+
+se3d = re.search(r"SECTEURS ═+ -->(.*?)<!--", src["scan3d"], re.S)
+setxt = se3d.group(1) if se3d else ""
+m = re.search(r'<div class="label mb-10[^"]*">([^<]+)</div>', setxt)
+D["scan3d_secteurs_eyebrow"] = plain(m.group(1)) if m else ""
+D["scan3d_secteurs"] = [
+    {"libelle": html.unescape(c)} for c in re.findall(r'<span class="chip">([^<]+)</span>', setxt)
+]
+
+ga = re.search(r"GALERIE ═+ -->(.*?)<!--", src["audiovisuel"], re.S)
+gatxt = ga.group(1) if ga else ""
+m = re.search(r'<div class="label mb-6">([^<]+)</div>', gatxt)
+D["audiovisuel_gal_eyebrow"] = plain(m.group(1)) if m else ""
+m = re.search(r"<h2[^>]*>(.*?)</h2>", gatxt, re.S)
+D["audiovisuel_gal_titre"] = inline(m.group(1)) if m else ""
+m = re.search(r'class="label ul">([^<]+)</a>', gatxt)
+D["audiovisuel_gal_lien"] = plain(m.group(1)) if m else ""
+
+vids = re.findall(r'data-yt="([A-Za-z0-9_-]{11})"(?:\s+data-yt-start="(\d+)")?', gatxt)
+D["audiovisuel_gal_video1"] = yt_url(*vids[0]) if len(vids) > 0 else ""
+D["audiovisuel_gal_video2"] = yt_url(*vids[1]) if len(vids) > 1 else ""
+m = re.search(r'bottom-6 z-10">\s*<div class="label"[^>]*>([^<]+)</div>\s*<div class="serif[^"]*"[^>]*>([^<]+)</div>', gatxt, re.S)
+D["audiovisuel_gal_v1_surtitre"] = plain(m.group(1)) if m else ""
+D["audiovisuel_gal_v1_titre"] = plain(m.group(2)) if m else ""
+m = re.search(r'lg:h-full relative">.*?<div class="absolute left-5 bottom-4 z-10 label"[^>]*>([^<]+)</div>', gatxt, re.S)
+D["audiovisuel_gal_v2_legende"] = plain(m.group(1)) if m else ""
+D["audiovisuel_gal_images"] = cadres(gatxt)
+
 # ──────────────────────────────── Écriture ───────────────────────────────────
 # Champs légitimement vides : le logo se choisit dans la médiathèque, et les
 # réseaux sociaux n'avaient pas d'URL dans le HTML statique (href="#").
-TOLERE_VIDE = {"logo", "instagram_url", "facebook_url"} | {
-    f"home_photo{n}_image" for n in range(1, 6)
-}
-vides = [k for k, v in D.items() if v == "" and k not in TOLERE_VIDE]
+TOLERE_VIDE = (
+    {"logo", "instagram_url", "facebook_url"}
+    # Ces deux pages n'ont pas de paragraphe sous le titre de la FAQ.
+    | {"scan3d_faq_texte", "audiovisuel_faq_texte", "agriculture_intro_p3"}
+    | {f"home_photo{n}_image" for n in range(1, 6)}
+)
+vides = [k for k, v in D.items()
+         if (v == "" or v == []) and k not in TOLERE_VIDE]
 
 def php_str(s):
     return "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+
+def php_val(v, indent=2):
+    """Valeur PHP : chaîne, ou tableau imbriqué pour les listes répétables."""
+    tab = "\t" * indent
+    if isinstance(v, list):
+        if not v:
+            return "array()"
+        lignes = ["array("]
+        for row in v:
+            lignes.append(f"{tab}\tarray(")
+            for k, val in row.items():
+                lignes.append(f"{tab}\t\t{php_str(k)} => {php_str(val)},")
+            lignes.append(f"{tab}\t),")
+        lignes.append(f"{tab})")
+        return "\n".join(lignes)
+    return php_str(v)
 
 lignes = [
     "<?php",
@@ -293,7 +499,7 @@ lignes = [
     "\treturn array(",
 ]
 for k, v in D.items():
-    lignes.append(f"\t\t{php_str(k)} => {php_str(v)},")
+    lignes.append(f"\t\t{php_str(k)} => {php_val(v)},")
 lignes += ["\t);", "}", ""]
 
 OUT.parent.mkdir(parents=True, exist_ok=True)

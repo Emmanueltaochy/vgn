@@ -7,11 +7,12 @@
 
 defined( 'ABSPATH' ) || exit;
 
-global $vgn_ctx;
-$vgn_ctx = array(
+global $vgn_ctx, $vgn_form;
+$vgn_ctx  = array(
 	'page'        => 'home',
 	'description' => vgn_raw( 'home_hero_texte' ),
 );
+$vgn_form = 'home';
 get_header();
 
 $hero_id    = vgn_video_id( 'home_hero_video' );

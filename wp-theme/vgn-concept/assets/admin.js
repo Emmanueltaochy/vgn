@@ -78,3 +78,63 @@
 		);
 	});
 })(jQuery);
+
+/* ─────────────────────────── Listes répétables ───────────────────────────
+   Ajout, suppression et réordonnancement de lignes. Les noms de champs
+   sont renumérotés après chaque manipulation, pour que PHP reçoive un
+   tableau continu.
+   ──────────────────────────────────────────────────────────────────────── */
+jQuery(function ($) {
+
+	function renumeroter($rep) {
+		var name = $rep.data('name');
+		var max = parseInt($rep.data('max'), 10) || 40;
+		var $lignes = $rep.find('.vgn-repeater__lignes > .vgn-row');
+
+		$lignes.each(function (i) {
+			$(this).find('[name]').each(function () {
+				// name[ancien][clé] → name[i][clé]
+				var n = this.name.replace(/\[(?:\d+|__i__)\]\[/, '[' + i + '][');
+				this.name = n;
+			});
+			$(this).find('.vgn-row__num').text(i + 1);
+			$(this).find('.vgn-row__haut').prop('disabled', i === 0);
+			$(this).find('.vgn-row__bas').prop('disabled', i === $lignes.length - 1);
+		});
+
+		$rep.find('.vgn-repeater__compte').text(
+			$lignes.length + ' ligne' + ($lignes.length > 1 ? 's' : '') + ' sur ' + max + ' au maximum'
+		);
+		$rep.find('.vgn-repeater__ajouter').prop('disabled', $lignes.length >= max);
+	}
+
+	$('.vgn-repeater').each(function () { renumeroter($(this)); });
+
+	$(document).on('click', '.vgn-repeater__ajouter', function () {
+		var $rep = $(this).closest('.vgn-repeater');
+		var gabarit = $rep.find('.vgn-repeater__gabarit')[0];
+		$rep.find('.vgn-repeater__lignes').append(
+			$(document.importNode(gabarit.content, true))
+		);
+		renumeroter($rep);
+		$rep.find('.vgn-row').last().find('input, textarea').first().trigger('focus');
+	});
+
+	$(document).on('click', '.vgn-row__supprimer', function () {
+		var $rep = $(this).closest('.vgn-repeater');
+		if (!window.confirm('Supprimer cette ligne ?')) { return; }
+		$(this).closest('.vgn-row').remove();
+		renumeroter($rep);
+	});
+
+	$(document).on('click', '.vgn-row__haut, .vgn-row__bas', function () {
+		var $ligne = $(this).closest('.vgn-row');
+		var $rep = $(this).closest('.vgn-repeater');
+		if ($(this).hasClass('vgn-row__haut')) {
+			$ligne.prev('.vgn-row').before($ligne);
+		} else {
+			$ligne.next('.vgn-row').after($ligne);
+		}
+		renumeroter($rep);
+	});
+});

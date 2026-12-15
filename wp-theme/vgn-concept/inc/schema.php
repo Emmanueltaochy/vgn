@@ -32,6 +32,17 @@ function vgn_schema() {
 
 	$d = vgn_defaults();
 
+	/** Raccourci : construit une liste répétable. */
+	$r = static function ( $label, $key, $sub, $help = '' ) use ( $d ) {
+		return array(
+			'type'    => 'repeater',
+			'label'   => $label,
+			'help'    => $help,
+			'sub'     => $sub,
+			'default' => isset( $d[ $key ] ) && is_array( $d[ $key ] ) ? $d[ $key ] : array(),
+		);
+	};
+
 	/** Raccourci : construit un champ en piochant sa valeur par défaut. */
 	$f = static function ( $type, $label, $key, $help = '' ) use ( $d ) {
 		return array(
@@ -239,37 +250,199 @@ function vgn_schema() {
 	);
 
 	foreach ( $services as $slug => $titre ) {
+		$sections = array(
+			'hero'  => array(
+				'label'  => 'Bandeau d’ouverture',
+				'fields' => array(
+					$slug . '_hero_fil'           => $f( 'text', 'Fil d’Ariane', $slug . '_hero_fil' ),
+					$slug . '_hero_titre'         => $f( 'inline', 'Titre', $slug . '_hero_titre', 'Utilisez &lt;br&gt; pour un retour à la ligne et &lt;em class="jaune"&gt;…&lt;/em&gt; pour le mot en jaune.' ),
+					$slug . '_hero_texte'         => $f( 'textarea', 'Paragraphe', $slug . '_hero_texte' ),
+					$slug . '_hero_video'         => $f( 'youtube', 'Vidéo de fond', $slug . '_hero_video', 'Collez l’URL YouTube complète. Un lien « à partir de 0:18 » fait démarrer la vidéo au bon endroit.' ),
+					$slug . '_hero_surtitre_play' => $f( 'text', 'Étiquette près du bouton lecture', $slug . '_hero_surtitre_play' ),
+					$slug . '_hero_titre_play'    => $f( 'text', 'Titre près du bouton lecture', $slug . '_hero_titre_play' ),
+				),
+			),
+			'intro' => array(
+				'label'  => 'Introduction',
+				'fields' => array(
+					$slug . '_intro_eyebrow' => $f( 'text', 'Sur-titre', $slug . '_intro_eyebrow' ),
+					$slug . '_intro_titre'   => $f( 'inline', 'Titre', $slug . '_intro_titre' ),
+					$slug . '_intro_p1'      => $f( 'richtext', 'Premier paragraphe', $slug . '_intro_p1' ),
+					$slug . '_intro_p2'      => $f( 'richtext', 'Second paragraphe', $slug . '_intro_p2' ),
+					$slug . '_intro_p3'      => $f( 'richtext', 'Troisième paragraphe', $slug . '_intro_p3', 'Laissez vide pour ne pas l’afficher.' ),
+				),
+			),
+		);
+
+		// Colonne de droite de l'introduction : points saillants, sauf pour la
+		// numérisation 3D, qui montre des photos à la place.
+		if ( 'scan3d' === $slug ) {
+			$sections['intro']['fields']['scan3d_intro_images'] = $r(
+				'Photos',
+				'scan3d_intro_images',
+				array(
+					'image'   => array( 'image', 'Photo' ),
+					'legende' => array( 'text', 'Légende' ),
+					'cadre'   => array( 'text', 'Texte du cadre vide' ),
+				),
+				'Tant qu’aucune photo n’est choisie, le cadre reste vide avec son texte.'
+			);
+		} else {
+			$sections['intro']['fields'][ $slug . '_intro_specs' ] = $r(
+				'Points saillants',
+				$slug . '_intro_specs',
+				array(
+					'titre' => array( 'text', 'Titre' ),
+					'texte' => array( 'textarea', 'Texte' ),
+				),
+				'Colonne de droite, en gros caractères.'
+			);
+		}
+
+		if ( 'scan3d' === $slug ) {
+			$sections['chiffres'] = array(
+				'label'  => 'Chiffres clés',
+				'fields' => array(
+					'scan3d_chiffres' => $r( 'Chiffres', 'scan3d_chiffres', array(
+						'valeur' => array( 'inline', 'Chiffre' ),
+						'label'  => array( 'text', 'Légende' ),
+					), 'Mettez l’unité en jaune avec &lt;span class="jaune"&gt;mm&lt;/span&gt;.' ),
+				),
+			);
+		}
+
+		$sections['prestations'] = array(
+			'label'  => 'Prestations',
+			'fields' => array(
+				$slug . '_presta_eyebrow' => $f( 'text', 'Sur-titre', $slug . '_presta_eyebrow' ),
+				$slug . '_presta_titre'   => $f( 'inline', 'Titre', $slug . '_presta_titre' ),
+				$slug . '_presta_liste'   => $r( 'Liste des prestations', $slug . '_presta_liste', array(
+					'titre' => array( 'text', 'Titre' ),
+					'texte' => array( 'textarea', 'Description' ),
+					'chips' => array( 'text', 'Étiquettes (séparées par des virgules)' ),
+				) ),
+			),
+		);
+
+		if ( 'audiovisuel' === $slug ) {
+			$sections['galerie'] = array(
+				'label'  => 'Extraits',
+				'fields' => array(
+					'audiovisuel_gal_eyebrow'  => $f( 'text', 'Sur-titre', 'audiovisuel_gal_eyebrow' ),
+					'audiovisuel_gal_titre'    => $f( 'inline', 'Titre', 'audiovisuel_gal_titre' ),
+					'audiovisuel_gal_lien'     => $f( 'text', 'Libellé du lien', 'audiovisuel_gal_lien' ),
+					'audiovisuel_gal_video1'   => $f( 'youtube', 'Grande vidéo', 'audiovisuel_gal_video1' ),
+					'audiovisuel_gal_v1_surtitre' => $f( 'text', 'Grande vidéo — sur-titre', 'audiovisuel_gal_v1_surtitre' ),
+					'audiovisuel_gal_v1_titre' => $f( 'text', 'Grande vidéo — titre', 'audiovisuel_gal_v1_titre' ),
+					'audiovisuel_gal_video2'   => $f( 'youtube', 'Vidéo latérale', 'audiovisuel_gal_video2' ),
+					'audiovisuel_gal_v2_legende' => $f( 'text', 'Vidéo latérale — légende', 'audiovisuel_gal_v2_legende' ),
+					'audiovisuel_gal_images'   => $r( 'Photos', 'audiovisuel_gal_images', array(
+						'image'   => array( 'image', 'Photo' ),
+						'legende' => array( 'text', 'Légende' ),
+						'cadre'   => array( 'text', 'Texte du cadre vide' ),
+					), 'Tant qu’aucune photo n’est choisie, le cadre reste vide avec son texte.' ),
+				),
+			);
+		}
+
+		$sections['livrables'] = array(
+			'label'  => 'Livrables',
+			'fields' => array(
+				$slug . '_livr_eyebrow' => $f( 'text', 'Sur-titre', $slug . '_livr_eyebrow' ),
+				$slug . '_livr_titre'   => $f( 'inline', 'Titre', $slug . '_livr_titre' ),
+			),
+		);
+
+		if ( 'agriculture' === $slug ) {
+			// Liste fléchée, puis une grille de photos.
+			$sections['livrables']['fields']['agriculture_livr_liste'] = $r(
+				'Ce que reçoit le client',
+				'agriculture_livr_liste',
+				array( 'texte' => array( 'text', 'Ligne' ) )
+			);
+			$sections['livrables']['fields']['agriculture_livr_images'] = $r(
+				'Photos',
+				'agriculture_livr_images',
+				array(
+					'image'   => array( 'image', 'Photo' ),
+					'legende' => array( 'text', 'Légende' ),
+					'cadre'   => array( 'text', 'Texte du cadre vide' ),
+				),
+				'Tant qu’aucune photo n’est choisie, le cadre reste vide avec son texte.'
+			);
+		} else {
+			// Un paragraphe, puis des paires « format → détail » sur deux colonnes.
+			$sections['livrables']['fields'][ $slug . '_livr_texte' ] = $f( 'textarea', 'Paragraphe', $slug . '_livr_texte' );
+			$sections['livrables']['fields'][ $slug . '_livr_formats' ] = $r(
+				'Formats livrés',
+				$slug . '_livr_formats',
+				array(
+					'titre' => array( 'text', 'Intitulé' ),
+					'texte' => array( 'text', 'Détail' ),
+				)
+			);
+		}
+
+		if ( 'scan3d' === $slug ) {
+			$sections['secteurs'] = array(
+				'label'  => 'Pour qui',
+				'fields' => array(
+					'scan3d_secteurs_eyebrow' => $f( 'text', 'Sur-titre', 'scan3d_secteurs_eyebrow' ),
+					'scan3d_secteurs'         => $r( 'Secteurs', 'scan3d_secteurs', array(
+						'libelle' => array( 'text', 'Secteur' ),
+					) ),
+				),
+			);
+		} else {
+			$sections['deroule'] = array(
+				'label'  => 'Déroulé d’une mission',
+				'fields' => array(
+					$slug . '_der_eyebrow' => $f( 'text', 'Sur-titre', $slug . '_der_eyebrow' ),
+					$slug . '_der_titre'   => $f( 'inline', 'Titre', $slug . '_der_titre' ),
+					$slug . '_der_etapes'  => $r( 'Étapes', $slug . '_der_etapes', array(
+						'titre' => array( 'text', 'Titre' ),
+						'texte' => array( 'textarea', 'Texte' ),
+					), 'Numérotées automatiquement en chiffres romains.' ),
+				),
+			);
+		}
+
+		$sections['faq'] = array(
+			'label'  => 'Questions fréquentes',
+			'fields' => array(
+				$slug . '_faq_eyebrow' => $f( 'text', 'Sur-titre', $slug . '_faq_eyebrow' ),
+				$slug . '_faq_titre'   => $f( 'inline', 'Titre', $slug . '_faq_titre' ),
+				$slug . '_faq_texte'   => $f( 'textarea', 'Paragraphe', $slug . '_faq_texte' ),
+				$slug . '_faq_liste'   => $r( 'Questions', $slug . '_faq_liste', array(
+					'question' => array( 'text', 'Question' ),
+					'reponse'  => array( 'textarea', 'Réponse' ),
+				) ),
+			),
+		);
+
+		$sections['cta'] = array(
+			'label'  => 'Appel à l’action',
+			'fields' => array(
+				$slug . '_cta_titre'  => $f( 'inline', 'Titre', $slug . '_cta_titre' ),
+				$slug . '_cta_texte'  => $f( 'textarea', 'Paragraphe', $slug . '_cta_texte' ),
+				$slug . '_cta_presta' => $r( 'Choix du menu « Prestation »', $slug . '_cta_presta', array(
+					'libelle' => array( 'text', 'Intitulé' ),
+				) ),
+				$slug . '_cta_select'  => $f( 'text', 'Libellé du menu déroulant', $slug . '_cta_select' ),
+				$slug . '_cta_champs'  => $r( 'Champs courts du formulaire', $slug . '_cta_champs', array(
+					'libelle' => array( 'text', 'Intitulé' ),
+					'exemple' => array( 'text', 'Exemple affiché' ),
+					'type'    => array( 'text', 'Type : text, tel ou email' ),
+				), 'Le champ « Nom » et le grand champ du bas sont toujours présents. Il faut au moins un champ de type tel ou email, sans quoi une demande resterait sans réponse possible.' ),
+				$slug . '_cta_champ'   => $f( 'text', 'Libellé du grand champ', $slug . '_cta_champ' ),
+				$slug . '_cta_exemple' => $f( 'text', 'Exemple affiché dans le grand champ', $slug . '_cta_exemple' ),
+			),
+		);
+
 		$schema[ $slug ] = array(
 			'label'    => $titre,
 			'intro'    => 'La page de service « ' . $titre . ' ».',
-			'sections' => array(
-				'hero'  => array(
-					'label'  => 'Bandeau d’ouverture',
-					'fields' => array(
-						$slug . '_hero_titre'         => $f( 'inline', 'Titre', $slug . '_hero_titre', 'Utilisez &lt;br&gt; pour un retour à la ligne et &lt;em&gt;…&lt;/em&gt; pour le mot en jaune.' ),
-						$slug . '_hero_texte'         => $f( 'textarea', 'Paragraphe', $slug . '_hero_texte' ),
-						$slug . '_hero_video'         => $f( 'youtube', 'Vidéo de fond', $slug . '_hero_video', 'Collez l’URL YouTube complète.' ),
-						$slug . '_hero_surtitre_play' => $f( 'text', 'Étiquette près du bouton lecture', $slug . '_hero_surtitre_play' ),
-						$slug . '_hero_titre_play'    => $f( 'text', 'Titre près du bouton lecture', $slug . '_hero_titre_play' ),
-					),
-				),
-				'intro' => array(
-					'label'  => 'Introduction',
-					'fields' => array(
-						$slug . '_intro_eyebrow' => $f( 'text', 'Sur-titre', $slug . '_intro_eyebrow' ),
-						$slug . '_intro_titre'   => $f( 'inline', 'Titre', $slug . '_intro_titre' ),
-						$slug . '_intro_p1'      => $f( 'richtext', 'Premier paragraphe', $slug . '_intro_p1' ),
-						$slug . '_intro_p2'      => $f( 'richtext', 'Second paragraphe', $slug . '_intro_p2' ),
-					),
-				),
-				'cta'   => array(
-					'label'  => 'Appel à l’action',
-					'fields' => array(
-						$slug . '_cta_titre' => $f( 'inline', 'Titre', $slug . '_cta_titre' ),
-						$slug . '_cta_texte' => $f( 'textarea', 'Paragraphe', $slug . '_cta_texte' ),
-					),
-				),
-			),
+			'sections' => $sections,
 		);
 	}
 

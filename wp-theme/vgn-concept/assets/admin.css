@@ -41,3 +41,61 @@
   font-size: 13px;
   font-style: italic;
 }
+
+/* ─────────────────────────── Listes répétables ─────────────────────────── */
+.vgn-repeater__lignes { display: flex; flex-direction: column; gap: 10px; }
+
+.vgn-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid #dcdcde;
+  border-radius: 4px;
+}
+
+.vgn-row__poignee { flex: 0 0 28px; padding-top: 22px; }
+
+.vgn-row__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #f0f0f1;
+  color: #50575e;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.vgn-row__champs {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px 16px;
+  min-width: 0;
+}
+
+.vgn-row__champ { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.vgn-row__champ > span { color: #50575e; font-size: 12px; }
+.vgn-row__champ input,
+.vgn-row__champ textarea { width: 100%; }
+.vgn-row__champ--textarea,
+.vgn-row__champ--inline { grid-column: 1 / -1; }
+
+.vgn-row__actions { flex: 0 0 auto; display: flex; flex-direction: column; gap: 2px; padding-top: 20px; }
+.vgn-row__actions .button-link { padding: 2px 6px; color: #787c82; text-decoration: none; font-size: 14px; }
+.vgn-row__actions .button-link:hover:not(:disabled) { color: #135e96; }
+.vgn-row__actions .button-link:disabled { opacity: .3; cursor: default; }
+.vgn-row__supprimer:hover:not(:disabled) { color: #b32d2e !important; }
+
+.vgn-repeater__pied { margin-top: 12px; display: flex; align-items: center; gap: 12px; }
+.vgn-repeater__compte { color: #787c82; font-size: 12px; }
+
+/* Sélecteur d'image compact dans une ligne de liste. */
+.vgn-row__champ--image { grid-column: auto; }
+.vgn-row__champ--image .vgn-media__preview { max-width: 150px; }
+.vgn-row__champ--image .vgn-media__preview img { width: 100%; height: auto; display: block; }
+.vgn-row__champ--image .vgn-media__actions { margin: 6px 0 0; }

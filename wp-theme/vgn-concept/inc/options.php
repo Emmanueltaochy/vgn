@@ -72,6 +72,47 @@ function vgn_sanitize_value( $value, $type ) {
 	}
 }
 
+/** Nombre maximal de lignes acceptées dans une liste répétable. */
+const VGN_MAX_ROWS = 40;
+
+/**
+ * Nettoie une liste répétable : chaque ligne, puis chaque sous-champ, selon
+ * le type déclaré. Les sous-champs non déclarés sont écartés, les lignes
+ * entièrement vides aussi, et le nombre de lignes est plafonné.
+ *
+ * @param mixed $value Lignes soumises.
+ * @param array $sub   Sous-champs déclarés : clé => array( type, libellé ).
+ * @return array
+ */
+function vgn_sanitize_rows( $value, $sub ) {
+	if ( ! is_array( $value ) ) {
+		return array();
+	}
+
+	$out = array();
+	foreach ( $value as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$clean = array();
+		$vide  = true;
+		foreach ( $sub as $key => $def ) {
+			$brut           = isset( $row[ $key ] ) ? $row[ $key ] : '';
+			$clean[ $key ]  = vgn_sanitize_value( $brut, $def[0] );
+			if ( '' !== $clean[ $key ] && 0 !== $clean[ $key ] ) {
+				$vide = false;
+			}
+		}
+		if ( ! $vide ) {
+			$out[] = $clean;
+		}
+		if ( count( $out ) >= VGN_MAX_ROWS ) {
+			break;
+		}
+	}
+	return $out;
+}
+
 /**
  * Nettoie l'ensemble d'un onglet. Un champ absent du schéma est ignoré :
  * rien d'autre que les champs déclarés n'entre en base.
@@ -90,9 +131,12 @@ function vgn_sanitize_tab( $input, $tab_id ) {
 
 	foreach ( $schema[ $tab_id ]['sections'] as $section ) {
 		foreach ( $section['fields'] as $id => $def ) {
-			if ( array_key_exists( $id, $input ) ) {
-				$out[ $id ] = vgn_sanitize_value( $input[ $id ], $def['type'] );
+			if ( ! array_key_exists( $id, $input ) ) {
+				continue;
 			}
+			$out[ $id ] = 'repeater' === $def['type']
+				? vgn_sanitize_rows( $input[ $id ], $def['sub'] )
+				: vgn_sanitize_value( $input[ $id ], $def['type'] );
 		}
 	}
 
@@ -135,8 +179,12 @@ function vgn_raw( $id ) {
 	$def    = $flat[ $id ];
 	$values = get_option( VGN_PREFIX . $def['tab'], array() );
 
-	if ( is_array( $values ) && isset( $values[ $id ] ) && '' !== $values[ $id ] && 0 !== $values[ $id ] ) {
-		return $values[ $id ];
+	if ( is_array( $values ) && isset( $values[ $id ] ) ) {
+		$v = $values[ $id ];
+		$renseigne = is_array( $v ) ? ( array() !== $v ) : ( '' !== $v && 0 !== $v );
+		if ( $renseigne ) {
+			return $v;
+		}
 	}
 	return $def['default'];
 }
@@ -165,6 +213,8 @@ function vgn_field( $id ) {
 			return esc_url( (string) $value );
 		case 'image':
 			return absint( $value );
+		case 'repeater':
+			return ''; // Les listes se lisent avec vgn_rows().
 		default:
 			return esc_html( (string) $value );
 	}
@@ -305,4 +355,62 @@ function vgn_yt_attrs( $id ) {
 		$out .= ' data-yt-start="' . esc_attr( (string) $start ) . '"';
 	}
 	return $out;
+}
+
+/**
+ * Lignes d'une liste répétable, chaque valeur déjà échappée selon son type.
+ *
+ * @param string $id Identifiant du champ.
+ * @return array<int,array<string,string|int>>
+ */
+function vgn_rows( $id ) {
+	$flat = vgn_schema_flat();
+	if ( ! isset( $flat[ $id ] ) || 'repeater' !== $flat[ $id ]['type'] ) {
+		return array();
+	}
+
+	$rows = vgn_raw( $id );
+	if ( ! is_array( $rows ) ) {
+		return array();
+	}
+
+	$sub = $flat[ $id ]['sub'];
+	$out = array();
+	foreach ( $rows as $row ) {
+		$clean = array();
+		foreach ( $sub as $key => $def ) {
+			$brut = isset( $row[ $key ] ) ? $row[ $key ] : '';
+			switch ( $def[0] ) {
+				case 'inline':
+					$clean[ $key ] = wp_kses( (string) $brut, vgn_inline_tags() );
+					break;
+				case 'richtext':
+					$clean[ $key ] = wp_kses_post( (string) $brut );
+					break;
+				case 'image':
+					$clean[ $key ] = absint( $brut );
+					break;
+				case 'url':
+				case 'youtube':
+					$clean[ $key ] = esc_url( (string) $brut );
+					break;
+				default:
+					$clean[ $key ] = esc_html( (string) $brut );
+			}
+		}
+		$out[] = $clean;
+	}
+	return $out;
+}
+
+/**
+ * Lignes d'une liste, valeurs brutes (non échappées) — pour construire un
+ * attribut ou passer une valeur à une autre fonction qui échappera.
+ *
+ * @param string $id Identifiant du champ.
+ * @return array<int,array<string,mixed>>
+ */
+function vgn_rows_raw( $id ) {
+	$rows = vgn_raw( $id );
+	return is_array( $rows ) ? $rows : array();
 }

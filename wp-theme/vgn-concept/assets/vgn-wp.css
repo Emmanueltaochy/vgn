@@ -43,3 +43,10 @@ blockquote em.jaune {
 .vgn-prose ul { list-style: disc; }
 .vgn-prose ol { list-style: decimal; }
 .vgn-prose li + li { margin-top: .5em; }
+
+/* Mot souligné dans un paragraphe : <strong>…</strong>
+   (la version statique portait le style en ligne). */
+p strong {
+  font-weight: 500;
+  color: var(--ink);
+}

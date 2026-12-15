@@ -48,6 +48,7 @@ function vgn_devis_fields() {
 	return array(
 		'nom'    => 'Nom',
 		'email'  => 'Email',
+		'tel'    => 'Téléphone',
 		'type'   => 'Type de mission',
 		'lieu'   => 'Lieu',
 		'projet' => 'Votre projet',
@@ -56,7 +57,7 @@ function vgn_devis_fields() {
 
 /** Choix proposés pour le type de mission. */
 function vgn_devis_types() {
-	return array(
+	$types = array(
 		'Production audiovisuelle',
 		'Agriculture de précision',
 		'Relevé 3D / BIM',
@@ -64,6 +65,17 @@ function vgn_devis_types() {
 		'Événementiel',
 		'Autre',
 	);
+
+	// Les pages de service proposent leurs propres intitulés.
+	foreach ( array( 'agriculture', 'scan3d', 'audiovisuel' ) as $slug ) {
+		foreach ( vgn_rows_raw( $slug . '_cta_presta' ) as $row ) {
+			if ( ! empty( $row['libelle'] ) ) {
+				$types[] = (string) $row['libelle'];
+			}
+		}
+	}
+
+	return array_values( array_unique( $types ) );
 }
 
 /** Retour vers le formulaire avec un code de résultat. */
@@ -106,14 +118,33 @@ function vgn_devis_submit() {
 			: sanitize_text_field( $brut );
 	}
 
-	$data['email'] = sanitize_email( $data['email'] );
+	$data['email'] = $data['email'] ? sanitize_email( $data['email'] ) : '';
+	$data['tel']   = trim( preg_replace( '/[^0-9+ .-]/', '', $data['tel'] ) );
 
-	if ( '' === $data['nom'] || ! is_email( $data['email'] ) ) {
+	// Les pages de service demandent un téléphone, l'accueil un e-mail :
+	// il faut un nom et au moins un moyen de rappeler la personne.
+	$joignable = is_email( $data['email'] ) || strlen( preg_replace( '/\D/', '', $data['tel'] ) ) >= 8;
+	if ( '' === $data['nom'] || ! $joignable ) {
 		vgn_devis_redirect( 'incomplet' );
 	}
 
 	if ( ! in_array( $data['type'], vgn_devis_types(), true ) ) {
 		$data['type'] = '';
+	}
+
+	// Champs courts propres à une page (Structure, Commune, Date souhaitée…).
+	$extras = array();
+	if ( isset( $_POST['vgn_extra'] ) && is_array( $_POST['vgn_extra'] ) ) {
+		foreach ( wp_unslash( $_POST['vgn_extra'] ) as $libelle => $valeur ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nettoyé ligne suivante.
+			$libelle = sanitize_text_field( (string) $libelle );
+			$valeur  = sanitize_text_field( (string) $valeur );
+			if ( '' !== $libelle && '' !== $valeur ) {
+				$extras[ $libelle ] = $valeur;
+			}
+			if ( count( $extras ) >= 10 ) {
+				break;
+			}
+		}
 	}
 
 	set_transient( $cle, $vus + 1, HOUR_IN_SECONDS );
@@ -136,13 +167,19 @@ function vgn_devis_submit() {
 		foreach ( $data as $champ => $valeur ) {
 			update_post_meta( $post_id, '_vgn_' . $champ, $valeur );
 		}
+		update_post_meta( $post_id, '_vgn_extras', $extras );
 		update_post_meta( $post_id, '_vgn_ip', $ip );
 	}
 
 	// 2. Puis on prévient par courriel.
 	$lignes = array();
 	foreach ( vgn_devis_fields() as $champ => $libelle ) {
-		$lignes[] = $libelle . ' : ' . ( '' !== $data[ $champ ] ? $data[ $champ ] : '—' );
+		if ( '' !== $data[ $champ ] ) {
+			$lignes[] = $libelle . ' : ' . $data[ $champ ];
+		}
+	}
+	foreach ( $extras as $libelle => $valeur ) {
+		$lignes[] = $libelle . ' : ' . $valeur;
 	}
 	$lignes[] = '';
 	$lignes[] = 'Reçu le ' . wp_date( 'd/m/Y à H:i' ) . '.';
@@ -153,15 +190,19 @@ function vgn_devis_submit() {
 	$hote = wp_parse_url( home_url(), PHP_URL_HOST );
 	$hote = preg_replace( '~^www\.~', '', (string) $hote );
 
+	$entetes = array(
+		'Content-Type: text/plain; charset=UTF-8',
+		'From: ' . vgn_raw( 'nom' ) . ' <no-reply@' . $hote . '>',
+	);
+	if ( is_email( $data['email'] ) ) {
+		$entetes[] = 'Reply-To: ' . $data['nom'] . ' <' . $data['email'] . '>';
+	}
+
 	wp_mail(
 		vgn_raw( 'email' ),
 		'Demande de devis — ' . $data['nom'],
 		implode( "\n", $lignes ),
-		array(
-			'Content-Type: text/plain; charset=UTF-8',
-			'From: ' . vgn_raw( 'nom' ) . ' <no-reply@' . $hote . '>',
-			'Reply-To: ' . $data['nom'] . ' <' . $data['email'] . '>',
-		)
+		$entetes
 	);
 
 	vgn_devis_redirect( 'ok' );
@@ -175,6 +216,7 @@ function vgn_devis_columns( $cols ) {
 		'cb'        => isset( $cols['cb'] ) ? $cols['cb'] : '',
 		'title'     => 'Demande',
 		'vgn_email' => 'Email',
+		'vgn_tel'   => 'Téléphone',
 		'vgn_lieu'  => 'Lieu',
 		'date'      => 'Reçue le',
 	);
@@ -187,6 +229,11 @@ function vgn_devis_column( $col, $post_id ) {
 		$mail = get_post_meta( $post_id, '_vgn_email', true );
 		if ( $mail ) {
 			printf( '<a href="mailto:%1$s">%1$s</a>', esc_attr( $mail ) );
+		}
+	} elseif ( 'vgn_tel' === $col ) {
+		$tel = get_post_meta( $post_id, '_vgn_tel', true );
+		if ( $tel ) {
+			printf( '<a href="tel:%1$s">%1$s</a>', esc_attr( $tel ) );
 		}
 	} elseif ( 'vgn_lieu' === $col ) {
 		echo esc_html( get_post_meta( $post_id, '_vgn_lieu', true ) );
@@ -201,12 +248,22 @@ function vgn_devis_metabox() {
 		'Détail de la demande',
 		static function ( $post ) {
 			echo '<table class="widefat striped"><tbody>';
+			$detail = array();
 			foreach ( vgn_devis_fields() as $champ => $libelle ) {
 				$valeur = get_post_meta( $post->ID, '_vgn_' . $champ, true );
+				if ( '' !== $valeur ) {
+					$detail[ $libelle ] = $valeur;
+				}
+			}
+			$extras = get_post_meta( $post->ID, '_vgn_extras', true );
+			if ( is_array( $extras ) ) {
+				$detail = array_merge( $detail, $extras );
+			}
+			foreach ( $detail as $libelle => $valeur ) {
 				printf(
 					'<tr><th style="width:180px">%s</th><td>%s</td></tr>',
 					esc_html( $libelle ),
-					nl2br( esc_html( '' !== $valeur ? $valeur : '—' ) )
+					nl2br( esc_html( $valeur ) )
 				);
 			}
 			echo '</tbody></table>';

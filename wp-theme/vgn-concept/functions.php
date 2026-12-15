@@ -165,3 +165,45 @@ function vgn_photo_tile( $n, $placeholder ) {
 		esc_html( vgn_raw( "home_photo{$n}_legende" ) )
 	);
 }
+
+/**
+ * Une tuile « cadre photo » : l'image choisie, ou le cadre vide d'origine.
+ *
+ * @param array $row Ligne d'une liste de photos (image, legende, cadre).
+ * @param int   $i   Numéro, pour l'identifiant du cadre vide.
+ */
+function vgn_cadre_tile( $row, $i ) {
+	$att     = isset( $row['image'] ) ? absint( $row['image'] ) : 0;
+	$legende = isset( $row['legende'] ) ? (string) $row['legende'] : '';
+
+	if ( $att ) {
+		echo wp_get_attachment_image(
+			$att,
+			'large',
+			false,
+			array(
+				'class' => 'absolute inset-0 w-full h-full object-cover',
+				'alt'   => esc_attr( $legende ),
+			)
+		);
+	} else {
+		printf(
+			'<image-slot id="c%d" placeholder="%s" style="width:100%%;height:100%%;display:block"></image-slot>',
+			(int) $i,
+			esc_attr( isset( $row['cadre'] ) ? $row['cadre'] : '' )
+		);
+	}
+
+	if ( '' !== $legende ) {
+		printf(
+			'<div class="absolute left-5 bottom-4 z-10 label" style="font-size:9.5px">%s</div>',
+			esc_html( $legende )
+		);
+	}
+}
+
+/** Chiffre romain, pour numéroter les étapes. */
+function vgn_romain( $n ) {
+	$t = array( 1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV', 5 => 'V', 6 => 'VI', 7 => 'VII', 8 => 'VIII' );
+	return isset( $t[ $n ] ) ? $t[ $n ] : (string) $n;
+}

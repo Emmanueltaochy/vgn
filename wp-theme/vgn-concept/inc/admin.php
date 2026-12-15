@@ -107,27 +107,7 @@ function vgn_render_field( $id, $def, $tab_id ) {
 			break;
 
 		case 'image':
-			$att = absint( $value );
-			$src = $att ? wp_get_attachment_image_url( $att, 'medium' ) : '';
-			echo '<div class="vgn-media" data-field="' . esc_attr( $id ) . '">';
-			echo '<div class="vgn-media__preview">';
-			if ( $src ) {
-				echo '<img src="' . esc_url( $src ) . '" alt="">';
-			} else {
-				echo '<span class="vgn-media__vide">Aucune image</span>';
-			}
-			echo '</div>';
-			printf(
-				'<input type="hidden" id="%s" name="%s" value="%s">',
-				esc_attr( $id ),
-				esc_attr( $name ),
-				esc_attr( $att )
-			);
-			echo '<p class="vgn-media__actions">';
-			echo '<button type="button" class="button vgn-media__choisir">Choisir une image</button> ';
-			echo '<button type="button" class="button-link vgn-media__retirer"' . ( $att ? '' : ' hidden' ) . '>Retirer</button>';
-			echo '</p>';
-			echo '</div>';
+			vgn_media_control( $name, $value, $id );
 			break;
 
 		case 'youtube':
@@ -143,6 +123,10 @@ function vgn_render_field( $id, $def, $tab_id ) {
 			} elseif ( '' !== $value ) {
 				echo '<p class="vgn-youtube-ko">Cette adresse n’est pas reconnue comme une vidéo YouTube.</p>';
 			}
+			break;
+
+		case 'repeater':
+			vgn_render_repeater( $id, $def, $name, is_array( $value ) ? $value : array() );
 			break;
 
 		case 'url':
@@ -241,4 +225,120 @@ function vgn_admin_page() {
 		</p>
 	</div>
 	<?php
+}
+
+/**
+ * Une ligne de liste répétable.
+ *
+ * L'indice __i__ sert de gabarit : le JavaScript en fait une copie et
+ * remplace le marqueur par le numéro réel au moment d'ajouter une ligne.
+ *
+ * @param array        $sub  Sous-champs déclarés.
+ * @param string       $name Nom du champ parent.
+ * @param int|string   $i    Indice de la ligne, ou « __i__ ».
+ * @param array        $row  Valeurs de la ligne.
+ */
+function vgn_render_row( $sub, $name, $i, $row = array() ) {
+	echo '<div class="vgn-row">';
+	echo '<div class="vgn-row__poignee"><span class="vgn-row__num"></span></div>';
+	echo '<div class="vgn-row__champs">';
+
+	foreach ( $sub as $key => $def ) {
+		list( $type, $label ) = $def;
+		$champ = $name . '[' . $i . '][' . $key . ']';
+		$val   = isset( $row[ $key ] ) ? $row[ $key ] : '';
+
+		echo '<label class="vgn-row__champ vgn-row__champ--' . esc_attr( $type ) . '">';
+		echo '<span>' . esc_html( $label ) . '</span>';
+
+		if ( 'image' === $type ) {
+			vgn_media_control( $champ, $val );
+		} elseif ( 'textarea' === $type ) {
+			printf( '<textarea name="%s" rows="3">%s</textarea>', esc_attr( $champ ), esc_textarea( $val ) );
+		} elseif ( 'inline' === $type ) {
+			printf( '<textarea name="%s" rows="2" class="code">%s</textarea>', esc_attr( $champ ), esc_textarea( $val ) );
+		} elseif ( 'url' === $type || 'youtube' === $type ) {
+			printf( '<input type="url" name="%s" value="%s">', esc_attr( $champ ), esc_attr( $val ) );
+		} else {
+			printf( '<input type="text" name="%s" value="%s">', esc_attr( $champ ), esc_attr( $val ) );
+		}
+
+		echo '</label>';
+	}
+
+	echo '</div>';
+	echo '<div class="vgn-row__actions">';
+	echo '<button type="button" class="button-link vgn-row__haut" title="Monter" aria-label="Monter">↑</button>';
+	echo '<button type="button" class="button-link vgn-row__bas" title="Descendre" aria-label="Descendre">↓</button>';
+	echo '<button type="button" class="button-link vgn-row__supprimer" title="Supprimer" aria-label="Supprimer">✕</button>';
+	echo '</div>';
+	echo '</div>';
+}
+
+/**
+ * Liste répétable complète : les lignes enregistrées, le gabarit d'une
+ * ligne vide, et le bouton d'ajout.
+ *
+ * @param string $id   Identifiant du champ.
+ * @param array  $def  Définition du champ.
+ * @param string $name Nom du champ.
+ * @param array  $rows Lignes enregistrées.
+ */
+function vgn_render_repeater( $id, $def, $name, $rows ) {
+	$sub = $def['sub'];
+
+	echo '<div class="vgn-repeater" data-name="' . esc_attr( $name ) . '" data-max="' . esc_attr( (string) VGN_MAX_ROWS ) . '">';
+
+	echo '<div class="vgn-repeater__lignes">';
+	foreach ( array_values( $rows ) as $i => $row ) {
+		vgn_render_row( $sub, $name, $i, is_array( $row ) ? $row : array() );
+	}
+	echo '</div>';
+
+	// Gabarit, hors du formulaire envoyé : un <template> n'est pas soumis.
+	echo '<template class="vgn-repeater__gabarit">';
+	vgn_render_row( $sub, $name, '__i__' );
+	echo '</template>';
+
+	echo '<p class="vgn-repeater__pied">';
+	echo '<button type="button" class="button vgn-repeater__ajouter">Ajouter une ligne</button> ';
+	echo '<span class="vgn-repeater__compte"></span>';
+	echo '</p>';
+	echo '</div>';
+}
+
+/**
+ * Sélecteur d'image : aperçu, identifiant caché, boutons.
+ *
+ * Utilisé par les champs « image » comme par les lignes de liste ; le
+ * JavaScript s'y branche par délégation, une ligne ajoutée fonctionne donc
+ * sans rien réinitialiser.
+ *
+ * @param string     $name  Nom du champ.
+ * @param int|string $value Identifiant du fichier.
+ * @param string     $id    Identifiant HTML, facultatif.
+ */
+function vgn_media_control( $name, $value, $id = '' ) {
+	$att = absint( $value );
+	$src = $att ? wp_get_attachment_image_url( $att, 'thumbnail' ) : '';
+
+	echo '<div class="vgn-media">';
+	echo '<div class="vgn-media__preview">';
+	if ( $src ) {
+		echo '<img src="' . esc_url( $src ) . '" alt="">';
+	} else {
+		echo '<span class="vgn-media__vide">Aucune image</span>';
+	}
+	echo '</div>';
+	printf(
+		'<input type="hidden"%s name="%s" value="%s">',
+		$id ? ' id="' . esc_attr( $id ) . '"' : '', // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- échappé.
+		esc_attr( $name ),
+		esc_attr( (string) $att )
+	);
+	echo '<p class="vgn-media__actions">';
+	echo '<button type="button" class="button vgn-media__choisir">Choisir une image</button> ';
+	echo '<button type="button" class="button-link vgn-media__retirer"' . ( $att ? '' : ' hidden' ) . '>Retirer</button>';
+	echo '</p>';
+	echo '</div>';
 }
