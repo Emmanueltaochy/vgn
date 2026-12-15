@@ -1,0 +1,11 @@
+{
+  "name": "vgn-concept",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Site VGN Concept — compilation Tailwind",
+  "scripts": {
+    "css": "tailwindcss -c build/tailwind.config.js -i build/tailwind.src.css -o vgn-tailwind.css --minify",
+    "css:watch": "tailwindcss -c build/tailwind.config.js -i build/tailwind.src.css -o vgn-tailwind.css --watch"
+  },
+  "devDependencies": { "tailwindcss": "3.4.17" }
+}
