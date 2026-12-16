@@ -41,8 +41,8 @@ $hero_src   = 'https://www.youtube.com/embed/' . $hero_id
 
   <div class="relative lg:absolute lg:inset-0 z-20 pointer-events-none flex flex-col flex-1">
     <div class="mt-auto mx-auto w-full max-w-[1500px] px-6 lg:px-12 pb-12 lg:pb-[204px]">
-      <div class="grid lg:grid-cols-12 gap-8 items-end">
-        <div class="lg:col-span-8 rv pt-[calc(var(--hero-video)*0.6)] lg:pt-0">
+      <div class="grid lg:grid-cols-12 gap-6 lg:gap-8 items-end">
+        <div class="lg:col-span-8 rv pt-[calc(var(--hero-video)*0.66)] lg:pt-0">
           <div class="label mb-7" style="color:var(--accent)"><?php vgn_the( 'home_hero_eyebrow' ); ?></div>
           <h1 class="serif text-[42px] sm:text-[62px] lg:text-[86px] leading-[.94]"><?php vgn_the( 'home_hero_titre' ); ?></h1>
         </div>
@@ -50,9 +50,9 @@ $hero_src   = 'https://www.youtube.com/embed/' . $hero_id
           <p class="text-[15px] leading-relaxed" style="color:var(--ink-2);max-width:34ch">
             <?php vgn_the( 'home_hero_texte' ); ?>
           </p>
-          <div class="flex items-center gap-8 mt-8 pointer-events-auto">
-            <a href="#tournage" class="pill pill-solid"><?php vgn_the( 'home_hero_cta' ); ?></a>
-            <a href="#chapitres" class="label ul"><?php vgn_the( 'home_hero_lien2' ); ?></a>
+          <div class="flex flex-wrap lg:flex-nowrap items-center gap-x-6 gap-y-3 lg:gap-x-8 mt-6 lg:mt-8 pointer-events-auto">
+            <a href="#tournage" class="pill pill-solid whitespace-nowrap lg:whitespace-normal"><?php vgn_the( 'home_hero_cta' ); ?></a>
+            <a href="#chapitres" class="label ul w-min lg:w-auto"><?php vgn_the( 'home_hero_lien2' ); ?></a>
           </div>
         </div>
       </div>
@@ -60,7 +60,7 @@ $hero_src   = 'https://www.youtube.com/embed/' . $hero_id
   </div>
 
   <!-- play + runtime -->
-  <div class="absolute z-20 right-6 lg:right-12 top-[max(calc(var(--hero-video)*0.6-84px),74px)] lg:top-auto lg:bottom-[104px] flex items-center gap-5 pointer-events-none">
+  <div class="absolute z-20 right-6 lg:right-12 top-[max(calc(var(--hero-video)*0.66-84px),74px)] lg:top-auto lg:bottom-[104px] flex items-center gap-5 pointer-events-none">
     <div class="text-right hidden sm:block">
       <div class="label" style="font-size:9.5px"><?php vgn_the( 'home_hero_surtitre_play' ); ?></div>
       <div class="serif text-[19px] leading-tight mt-1"><?php vgn_the( 'home_hero_titre_play' ); ?></div>

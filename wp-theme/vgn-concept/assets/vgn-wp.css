@@ -71,9 +71,9 @@ p strong {
    haute que l'écran, et le titre se pose sur son bas, fondu au noir. Le
    reste du texte suit sur fond noir. En bureau, le hero plein écran reste
    inchangé. */
-.hero-cadre { --hero-video: min(78vw, 60svh); }
+.hero-cadre { --hero-video: min(86vw, 64svh); }
 @media (max-width: 1023.98px) {
   .hero-cadre.vig::after { display: none; }
-  /* Le titre démarre aux trois cinquièmes de la vidéo et déborde sur le noir. */
+  /* Le titre démarre aux deux tiers de la vidéo et déborde sur le noir. */
   .hero-cadre h1, .hero-cadre h1 + *, .hero-cadre .rv > .label { text-shadow: 0 2px 14px rgba(10, 10, 10, .55); }
 }
