@@ -48,16 +48,50 @@ souvent en indésirable. Une extension SMTP (WP Mail SMTP, Post SMTP) réglée
 sur la vraie boîte de l'entreprise règle la question. C'est le seul plugin
 que je recommande d'ajouter.
 
-## 5. Liens légaux
+## 5. Pages légales
 
-Les trois liens du pied de page (Mentions légales, Confidentialité, Cookies)
-sont inertes tant qu'aucun menu ne leur est assigné. Pour les activer :
-`Apparence` → `Menus`, créer un menu avec les pages voulues, l'assigner à
-l'emplacement `Liens légaux (pied de page)`.
+Le thème crée deux pages **en brouillon** : `Mentions légales` et
+`Politique de confidentialité`. Elles sont en brouillon parce que leur texte
+comporte des mentions à compléter, repérables en cherchant `À COMPLÉTER` :
+raison sociale, SIRET, hébergeur, numéro d'exploitant UAS, assureur, médiateur.
 
-## 6. Ce qu'il ne faut pas faire
+Une fois complétées et relues :
+
+1. `Pages` → ouvrir chacune → `Publier`
+2. `Apparence` → `Menus` → créer un menu contenant les deux pages
+3. l'assigner à l'emplacement `Liens légaux (pied de page)`
+
+Tant qu'aucun menu n'est assigné, le pied de page affiche trois intitulés
+inertes, comme la maquette d'origine.
+
+**Ces textes sont un point de départ, pas un avis juridique.** Ils sont écrits
+pour l'activité décrite sur le site — exploitation de drone à La Réunion,
+formulaire de devis, vidéos YouTube intégrées — et demandent une relecture.
+
+## 6. Deux points à arbitrer sur les cookies
+
+Le site n'utilise aucun outil de mesure d'audience ni pixel publicitaire.
+Restent deux chargements venant de Google, décrits honnêtement dans la page
+de confidentialité :
+
+- **Les vidéos YouTube de fond se lancent dès l'ouverture de la page.**
+  YouTube peut donc déposer des cookies avant toute action du visiteur, ce
+  qui relève du consentement préalable. Deux corrections possibles, à
+  demander : basculer les lecteurs sur `youtube-nocookie.com`, qui ne dépose
+  rien tant que la vidéo n'est pas lancée, ou ajouter un bandeau de
+  consentement.
+- **Les polices sont chargées depuis Google Fonts**, ce qui transmet
+  l'adresse IP du visiteur à Google. Les héberger avec le thème supprime ce
+  transfert et accélère l'affichage.
+
+Ni l'une ni l'autre n'est faite pour l'instant : ce sont des choix, pas des
+oublis.
+
+## 7. Ce qu'il ne faut pas faire
 
 - Ne pas modifier les fichiers du thème depuis `Apparence` → `Éditeur de
   fichiers` : la prochaine mise à jour du thème écraserait les changements.
 - Ne pas supprimer les pages Accueil, Agriculture, Numérisation 3D ou
   Audiovisuel : leurs gabarits sont liés à leur adresse.
+- Ne pas publier les pages légales avant d'avoir remplacé toutes les mentions
+  `À COMPLÉTER` : une mention légale incomplète vaut mieux non publiée.
