@@ -67,7 +67,7 @@ p strong {
   }
 }
 
-/* Accueil, mobile et tablette : la vidéo occupe le haut de l'écran, moins
+/* Accueil et pages de service, mobile et tablette : la vidéo occupe le haut de l'écran, moins
    haute que l'écran, et le titre se pose sur son bas, fondu au noir. Le
    reste du texte suit sur fond noir. En bureau, le hero plein écran reste
    inchangé. */
@@ -75,5 +75,5 @@ p strong {
 @media (max-width: 1023.98px) {
   .hero-cadre.vig::after { display: none; }
   /* Le titre démarre aux deux tiers de la vidéo et déborde sur le noir. */
-  .hero-cadre h1, .hero-cadre h1 + *, .hero-cadre .rv > .label { text-shadow: 0 2px 14px rgba(10, 10, 10, .55); }
+  .hero-cadre h1, .hero-cadre h1 + *, .hero-cadre .rv > .label, .hero-cadre .crumb { text-shadow: 0 2px 14px rgba(10, 10, 10, .55); }
 }
