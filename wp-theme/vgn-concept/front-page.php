@@ -23,8 +23,8 @@ $hero_src   = 'https://www.youtube.com/embed/' . $hero_id
 ?>
 
 <!-- ═══ HERO — PLAN D'OUVERTURE ═══ -->
-<section id="top" class="relative flex flex-col min-h-[max(100svh,600px)] lg:h-[100svh] overflow-hidden vig grp">
-  <div class="vcadre absolute inset-0 overflow-hidden">
+<section id="top" class="hero-cadre relative flex flex-col lg:min-h-[max(100svh,600px)] lg:h-[100svh] overflow-hidden vig grp">
+  <div class="vcadre absolute inset-x-0 top-0 h-[var(--hero-video)] lg:h-auto lg:bottom-0 overflow-hidden">
     <iframe id="heroPlayer" class="vfill" data-start="<?php echo esc_attr( (string) $hero_start ); ?>"
       src="<?php echo esc_url( $hero_src ); ?>"
       title="<?php echo esc_attr( vgn_raw( 'nom' ) . ' — plan d’ouverture' ); ?>" frameborder="0"
@@ -32,15 +32,17 @@ $hero_src   = 'https://www.youtube.com/embed/' . $hero_id
       referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
     <img class="poster kb" src="<?php echo esc_url( vgn_video_poster( 'home_hero_video' ) ); ?>" onerror="this.src='<?php echo esc_url( vgn_video_poster( 'home_hero_video', 'hqdefault' ) ); ?>'" alt="" aria-hidden="true">
   </div>
-  <div class="absolute inset-0" style="background:linear-gradient(to top,rgba(10,10,10,.94) 0%,rgba(10,10,10,.32) 42%,rgba(10,10,10,.55) 100%)"></div>
-  <div class="lb-bar top-0"></div><div class="lb-bar bottom-0"></div>
+  <div class="hidden lg:block absolute inset-0" style="background:linear-gradient(to top,rgba(10,10,10,.94) 0%,rgba(10,10,10,.32) 42%,rgba(10,10,10,.55) 100%)"></div>
+  <!-- Mobile : vidéo en haut, fondue au noir sous le titre. -->
+  <div class="lg:hidden absolute inset-x-0 top-0 h-[var(--hero-video)] pointer-events-none" style="background:linear-gradient(to bottom,rgba(10,10,10,.55) 0%,rgba(10,10,10,0) 26%,rgba(10,10,10,0) 46%,rgba(10,10,10,.68) 72%,rgba(10,10,10,.94) 88%,#0a0a0a 96%)"></div>
+  <div class="lb-bar top-0 hidden lg:block"></div><div class="lb-bar bottom-0 hidden lg:block"></div>
 
-  <button class="absolute inset-0 z-10 w-full cursor-pointer"<?php echo vgn_yt_attrs( 'home_hero_video' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- déjà échappé. ?> aria-label="Lire le film avec le son"></button>
+  <button class="absolute inset-x-0 top-0 h-[var(--hero-video)] lg:h-auto lg:bottom-0 z-10 w-full cursor-pointer"<?php echo vgn_yt_attrs( 'home_hero_video' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- déjà échappé. ?> aria-label="Lire le film avec le son"></button>
 
-  <div class="relative lg:absolute lg:inset-0 z-20 pointer-events-none flex flex-col flex-1 pt-[96px] lg:pt-0">
-    <div class="mt-auto mx-auto w-full max-w-[1500px] px-6 lg:px-12 pb-[188px] lg:pb-[204px]">
+  <div class="relative lg:absolute lg:inset-0 z-20 pointer-events-none flex flex-col flex-1">
+    <div class="mt-auto mx-auto w-full max-w-[1500px] px-6 lg:px-12 pb-12 lg:pb-[204px]">
       <div class="grid lg:grid-cols-12 gap-8 items-end">
-        <div class="lg:col-span-8 rv">
+        <div class="lg:col-span-8 rv pt-[calc(var(--hero-video)*0.6)] lg:pt-0">
           <div class="label mb-7" style="color:var(--accent)"><?php vgn_the( 'home_hero_eyebrow' ); ?></div>
           <h1 class="serif text-[42px] sm:text-[62px] lg:text-[86px] leading-[.94]"><?php vgn_the( 'home_hero_titre' ); ?></h1>
         </div>
@@ -58,7 +60,7 @@ $hero_src   = 'https://www.youtube.com/embed/' . $hero_id
   </div>
 
   <!-- play + runtime -->
-  <div class="absolute z-20 right-6 lg:right-12 bottom-[92px] lg:bottom-[104px] flex items-center gap-5 pointer-events-none">
+  <div class="absolute z-20 right-6 lg:right-12 top-[max(calc(var(--hero-video)*0.6-84px),74px)] lg:top-auto lg:bottom-[104px] flex items-center gap-5 pointer-events-none">
     <div class="text-right hidden sm:block">
       <div class="label" style="font-size:9.5px"><?php vgn_the( 'home_hero_surtitre_play' ); ?></div>
       <div class="serif text-[19px] leading-tight mt-1"><?php vgn_the( 'home_hero_titre_play' ); ?></div>
