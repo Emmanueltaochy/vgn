@@ -16,6 +16,7 @@ require_once get_theme_file_path( 'inc/formulaire.php' );
 
 if ( is_admin() ) {
 	require_once get_theme_file_path( 'inc/admin.php' );
+	require_once get_theme_file_path( 'inc/installation.php' );
 }
 
 /** Réglages du thème. */
