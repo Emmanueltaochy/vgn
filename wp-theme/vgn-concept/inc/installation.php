@@ -18,7 +18,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /** Étape de mise en place atteinte par cette version du thème. */
-const VGN_INSTALLATION = 2;
+const VGN_INSTALLATION = 3;
 
 /**
  * Les pages dont le thème a besoin.
@@ -93,9 +93,43 @@ function vgn_installation() {
 		update_option( 'page_on_front', $accueil->ID );
 	}
 
+	$migrees = vgn_migrations();
 	update_option( 'vgn_installation', VGN_INSTALLATION );
 
-	return $creees;
+	return array_merge( $creees, $migrees );
+}
+
+/**
+ * Met à jour les valeurs par défaut déjà enregistrées en base.
+ *
+ * Le formulaire du back-office est prérempli avec les valeurs par défaut :
+ * enregistrer un onglet, même sans rien y toucher, les fige en base. Changer
+ * une valeur par défaut dans le thème resterait alors sans effet. On ne
+ * remplace donc une valeur enregistrée que si elle est restée exactement
+ * l'ancienne valeur par défaut — jamais un choix du client.
+ *
+ * @return array<string,string> Les valeurs mises à jour : clé => libellé.
+ */
+function vgn_migrations() {
+	$changements = array(
+		// 3 : la vidéo d'accueil démarre quand le gérant prend la parole.
+		array( 'home', 'home_hero_video', 'https://www.youtube.com/watch?v=e8mLIa8Hrws&t=18', 'Vidéo d’accueil : démarrage passé de 0:18 à 0:25' ),
+	);
+
+	$faits = array();
+	foreach ( $changements as $c ) {
+		list( $onglet, $champ, $ancienne, $libelle ) = $c;
+		$option  = VGN_PREFIX . $onglet;
+		$valeurs = get_option( $option );
+		if ( ! is_array( $valeurs ) || ! isset( $valeurs[ $champ ] ) || $valeurs[ $champ ] !== $ancienne ) {
+			continue;
+		}
+		$defauts = vgn_defaults();
+		$valeurs[ $champ ] = $defauts[ $champ ];
+		update_option( $option, $valeurs );
+		$faits[ 'migration-' . $champ ] = $libelle;
+	}
+	return $faits;
 }
 
 /**
@@ -127,10 +161,14 @@ function vgn_installation_notice() {
 
 	echo '<div class="notice notice-info"><p><strong>Thème VGN Concept — mise en place.</strong> ';
 
-	if ( $creees ) {
-		echo 'Pages créées : ' . esc_html( implode( ', ', $creees ) ) . '. ';
-	} else {
-		echo 'Les pages du site existaient déjà. ';
+	$pages     = array_diff_key( $creees, array_flip( preg_grep( '/^migration-/', array_keys( $creees ) ) ) );
+	$migration = array_diff_key( $creees, $pages );
+
+	if ( $pages ) {
+		echo 'Pages créées : ' . esc_html( implode( ', ', $pages ) ) . '. ';
+	}
+	foreach ( $migration as $libelle ) {
+		echo esc_html( $libelle ) . '. ';
 	}
 
 	$legales = array_intersect_key( $creees ? $creees : array(), array_flip( array( 'mentions-legales', 'confidentialite' ) ) );
