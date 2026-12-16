@@ -18,7 +18,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /** Étape de mise en place atteinte par cette version du thème. */
-const VGN_INSTALLATION = 3;
+const VGN_INSTALLATION = 4;
 
 /**
  * Les pages dont le thème a besoin.
@@ -112,8 +112,10 @@ function vgn_installation() {
  */
 function vgn_migrations() {
 	$changements = array(
-		// 3 : la vidéo d'accueil démarre quand le gérant prend la parole.
-		array( 'home', 'home_hero_video', 'https://www.youtube.com/watch?v=e8mLIa8Hrws&t=18', 'Vidéo d’accueil : démarrage passé de 0:18 à 0:25' ),
+		// 3 puis 4 : la vidéo d'accueil démarre quand le gérant prend la parole (0:19).
+		// Les deux anciennes valeurs par défaut, 0:18 d'origine et 0:25 de la version 1.1.1.
+		array( 'home', 'home_hero_video', 'https://www.youtube.com/watch?v=e8mLIa8Hrws&t=18', 'Vidéo d’accueil : démarrage réglé à 0:19' ),
+		array( 'home', 'home_hero_video', 'https://www.youtube.com/watch?v=e8mLIa8Hrws&t=25', 'Vidéo d’accueil : démarrage réglé à 0:19' ),
 	);
 
 	$faits = array();
