@@ -305,15 +305,29 @@ function vgn_image_url( $id, $size = 'full', $fallback = '' ) {
  * @return int Secondes, 0 si absent.
  */
 function vgn_video_start( $id ) {
-	$url = (string) vgn_raw( $id );
-	if ( preg_match( '~[?&](?:t|start)=(\d+)~', $url, $m ) ) {
-		return (int) $m[1];
+	return vgn_timecode( (string) vgn_raw( $id ) );
+}
+
+/**
+ * Seconde de départ lue dans une adresse YouTube.
+ *
+ * Accepte t=25, t=25s, t=1m05s, t=1h2m3s et start=25, après ? & ou #.
+ *
+ * @param string $url Adresse de la vidéo.
+ * @return int Secondes, 0 si l'adresse n'en précise pas.
+ */
+function vgn_timecode( $url ) {
+	if ( ! preg_match( '~[?&#](?:t|start)=([0-9hms]+)~i', $url, $m ) ) {
+		return 0;
 	}
-	// Forme « ?t=1m30s ».
-	if ( preg_match( '~[?&]t=(?:(\d+)m)?(\d+)s~', $url, $m ) ) {
-		return (int) $m[1] * 60 + (int) $m[2];
+	$valeur = strtolower( $m[1] );
+	if ( ctype_digit( $valeur ) ) {
+		return (int) $valeur;
 	}
-	return 0;
+	if ( ! preg_match( '~^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$~', $valeur, $p ) ) {
+		return 0;
+	}
+	return (int) ( $p[1] ?? 0 ) * 3600 + (int) ( $p[2] ?? 0 ) * 60 + (int) ( $p[3] ?? 0 );
 }
 
 /**

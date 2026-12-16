@@ -23,8 +23,8 @@ $hero_src   = 'https://www.youtube.com/embed/' . $hero_id
 ?>
 
 <!-- ═══ HERO — PLAN D'OUVERTURE ═══ -->
-<section id="top" class="relative h-[100svh] min-h-[600px] overflow-hidden vig grp">
-  <div class="absolute inset-0 overflow-hidden">
+<section id="top" class="relative flex flex-col min-h-[max(100svh,600px)] lg:h-[100svh] overflow-hidden vig grp">
+  <div class="vcadre absolute inset-0 overflow-hidden">
     <iframe id="heroPlayer" class="vfill" data-start="<?php echo esc_attr( (string) $hero_start ); ?>"
       src="<?php echo esc_url( $hero_src ); ?>"
       title="<?php echo esc_attr( vgn_raw( 'nom' ) . ' — plan d’ouverture' ); ?>" frameborder="0"
@@ -37,8 +37,8 @@ $hero_src   = 'https://www.youtube.com/embed/' . $hero_id
 
   <button class="absolute inset-0 z-10 w-full cursor-pointer"<?php echo vgn_yt_attrs( 'home_hero_video' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- déjà échappé. ?> aria-label="Lire le film avec le son"></button>
 
-  <div class="absolute inset-0 z-20 pointer-events-none flex flex-col justify-end">
-    <div class="mx-auto w-full max-w-[1500px] px-6 lg:px-12 pb-[228px] lg:pb-[204px]">
+  <div class="relative lg:absolute lg:inset-0 z-20 pointer-events-none flex flex-col flex-1 pt-[96px] lg:pt-0">
+    <div class="mt-auto mx-auto w-full max-w-[1500px] px-6 lg:px-12 pb-[188px] lg:pb-[204px]">
       <div class="grid lg:grid-cols-12 gap-8 items-end">
         <div class="lg:col-span-8 rv">
           <div class="label mb-7" style="color:var(--accent)"><?php vgn_the( 'home_hero_eyebrow' ); ?></div>
@@ -58,7 +58,7 @@ $hero_src   = 'https://www.youtube.com/embed/' . $hero_id
   </div>
 
   <!-- play + runtime -->
-  <div class="absolute z-20 right-6 lg:right-12 bottom-[132px] lg:bottom-[104px] flex items-center gap-5 pointer-events-none">
+  <div class="absolute z-20 right-6 lg:right-12 bottom-[92px] lg:bottom-[104px] flex items-center gap-5 pointer-events-none">
     <div class="text-right hidden sm:block">
       <div class="label" style="font-size:9.5px"><?php vgn_the( 'home_hero_surtitre_play' ); ?></div>
       <div class="serif text-[19px] leading-tight mt-1"><?php vgn_the( 'home_hero_titre_play' ); ?></div>

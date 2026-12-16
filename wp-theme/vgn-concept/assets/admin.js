@@ -70,13 +70,32 @@
 		$champ.find('.vgn-youtube-ok, .vgn-youtube-ko, .vgn-youtube-live').remove();
 		if (v === '') { return; }
 
+		var debut = ok ? timecode(v) : 0;
+		var message = 'Cette adresse n’est pas reconnue comme une vidéo YouTube.';
+		if (ok) {
+			message = debut
+				? 'Vidéo reconnue — démarre à ' + Math.floor(debut / 60) + ':' + ('0' + (debut % 60)).slice(-2) + '.'
+				: 'Vidéo reconnue — démarre au début.';
+		}
+
 		$champ.append(
 			$('<p>', {
 				'class': 'vgn-youtube-live ' + (ok ? 'vgn-youtube-ok' : 'vgn-youtube-ko'),
-				text: ok ? 'Vidéo reconnue.' : 'Cette adresse n’est pas reconnue comme une vidéo YouTube.'
+				text: message
 			})
 		);
 	});
+
+	/** Seconde de départ d'une adresse YouTube — même lecture que vgn_timecode() en PHP. */
+	function timecode(url) {
+		var m = /[?&#](?:t|start)=([0-9hms]+)/i.exec(url);
+		if (!m) { return 0; }
+		var v = m[1].toLowerCase();
+		if (/^\d+$/.test(v)) { return parseInt(v, 10); }
+		var p = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(v);
+		if (!p) { return 0; }
+		return (parseInt(p[1] || 0, 10) * 3600) + (parseInt(p[2] || 0, 10) * 60) + parseInt(p[3] || 0, 10);
+	}
 })(jQuery);
 
 /* ─────────────────────────── Listes répétables ───────────────────────────

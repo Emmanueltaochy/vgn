@@ -51,3 +51,18 @@ p strong {
   font-weight: 500;
   color: var(--ink);
 }
+
+/* Vidéo de fond : remplir le cadre quelle que soit son orientation.
+   Une iframe YouTube aux dimensions du cadre inscrit la vidéo 16:9 dedans :
+   sur un écran en portrait, elle ne formait qu'un bandeau au milieu, noir
+   au-dessus et en dessous. On dimensionne l'iframe pour qu'elle déborde du
+   cadre dans les deux sens, comme un object-fit: cover. */
+.vcadre { container-type: size; }
+@supports (width: 1cqw) {
+  .vfill { width: max(100cqw, 177.78cqh); height: max(100cqh, 56.25cqw); }
+  @media (max-width: 899.98px) {
+    /* Le cadrage remplace l'ancien zoom à 135 % : on ne garde qu'une marge
+       qui masque les bords du lecteur. */
+    .vfill { transform: translate(-50%, -50%) scale(1.12); }
+  }
+}

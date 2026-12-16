@@ -7,7 +7,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'VGN_VERSION', '1.0.0' );
+define( 'VGN_VERSION', '1.1.0' );
 
 require_once get_theme_file_path( 'inc/defaults.php' );
 require_once get_theme_file_path( 'inc/schema.php' );
